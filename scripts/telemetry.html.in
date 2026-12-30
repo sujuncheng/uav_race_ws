@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>救援竞速 · 机载记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#113246;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:22px auto;padding:0 16px;max-width:1040px}h1{font-size:clamp(22px,3vw,30px);margin:0}
+h2{font-size:16px;margin:0}p{color:#486171;margin:5px 0 15px}.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
+section{padding:15px;border:1px solid #d9e4ea;border-radius:12px;background:white;min-width:0}
+svg{display:block;width:100%;overflow:visible}svg text{font-size:12px;fill:#436072}
+aside{display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap}
+input{min-width:120px;flex:1;accent-color:#067a70}
+b,#data,button{font-variant-numeric:tabular-nums}b{color:#136b5d}
+#events{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button{cursor:pointer;font:inherit;font-size:13px;color:#14364c;background:#f1f5f7;border:0;border-radius:5px;padding:5px 8px}
+button:hover,button.picked{background:#ccede2}
+#data{margin-top:8px;min-height:44px;color:#155b5e}
+small{display:block;color:#486171;margin-top:12px}
+@media(max-width:730px){.grid{grid-template-columns:1fr}main{margin:12px auto}section{padding:12px}}
+</style>
+<main><h1 id="title"></h1><p id="summary"></p>
+<div class="grid"><section><h2>估计位置与当前目标</h2>
+<svg id="map" viewBox="-25 -23 450 452" aria-label="左下角为原点，向东和向北为正，单位米"></svg>
+<small>深绿线为已飞轨迹，折点按日志采样连接。橙色空心圆表示该时刻的导航目标。</small>
+</section><section>
+<h2>离地高度（米）</h2><svg id="alt" viewBox="0 0 482 163"></svg>
+<h2>感知帧距当前采样的时间（毫秒）</h2><svg id="age" viewBox="0 0 482 163"></svg>
+<div id="data"></div></section></div>
+<aside><b id="time"></b><input id="slider" aria-label="采样序号" type="range" min="0" step="1"></aside>
+<section><h2>任务事件</h2><div id="events"></div></section>
+<small>横轴为发令后的秒数。点击图表或事件可定位。虚线为目标高度。任务把降落交给底座后可不再处理新图像。页面只读取任务端记录，不能据此判定真实碰撞、投放命中、定位精度或裁判得分。</small>
+</main>
+<script>
+const {points:p,events:e,mode,reason}=__TELEMETRY__;
+const $=id=>document.getElementById(id),last=p.length-1,total=Math.max(.01,p[last][0]),fg='#067a70',accent='#c86d1f';
+$('title').textContent=document.title;
+$('summary').textContent=mode+'　·　记录 '+p.length+' 个采样点　·　结束原因 '+reason;
+function add(parent,tag,attr={},s=''){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [k,v] of Object.entries(attr))el.setAttribute(k,v);
+ el.textContent=s;parent.append(el);return el
+}
+const line=(panel,x1,y1,x2,y2,stroke,w=1)=>add(panel,'line',{x1,y1,x2,y2,stroke,'stroke-width':w});
+const map=$('map');
+const X=x=>x*80,Y=y=>400-y*80;
+for(let i=0;i<=5;i++){
+ line(map,X(i),0,X(i),400,'#d6e2e7');line(map,0,Y(i),400,Y(i),'#d6e2e7');
+ add(map,'text',{x:X(i),y:418,'text-anchor':'middle'},i);
+ add(map,'text',{x:-12,y:Y(i)+4,'text-anchor':'middle'},i);
+}
+add(map,'text',{x:360,y:-7},'北 ↑');
+const route=p.map(v=>X(v[1])+','+Y(v[2]));
+add(map,'polyline',{points:route.join(' '),fill:'none',stroke:'#a7b6bf','stroke-dasharray':'4 4'});
+const path=add(map,'polyline',{fill:'none',stroke:fg,'stroke-width':3});
+const connector=line(map,0,0,0,0,accent,1.5);
+const marker=add(map,'circle',{r:7,fill:'none',stroke:accent,'stroke-width':2});
+const drone=add(map,'circle',{r:6,fill:fg,stroke:'white','stroke-width':1.5});
+const cursors=[], buttons=[], tx=t=>38+430*t/total;
+const ceiling=3;
+
+function chart(id,series,cmd,color){
+ const view=$(id),all=series.concat(cmd).filter(Number.isFinite),hi=Math.max(1,Math.ceil(Math.max(...all)*1.05)),lo=Math.min(0,Math.floor(Math.min(...all)));
+ const y=v=>133-(v-lo)*119/(hi-lo);
+ for(let j=0;j<=2;j++){
+  const v=lo+(hi-lo)*j/2;
+  line(view,38,y(v),468,y(v),'#d5e1e7');add(view,'text',{x:33,y:y(v)+4,'text-anchor':'end'},+v.toFixed(1))
+ }
+ for(let j=0;j<=4;j++) add(view,'text',{x:tx(total*j/4),y:152,'text-anchor':'middle'},+(total*j/4).toFixed(1));
+ function plot(arr,c,dash){
+   let started=false,d='';
+   arr.forEach((v,i)=>{if(!Number.isFinite(v)){started=false;return}d+=(started?'L':'M')+tx(p[i][0])+','+y(v);started=true});
+   add(view,'path',{d,fill:'none',stroke:c,'stroke-width':1.8,'stroke-dasharray':dash})
+ }
+ if(id==='alt'&&hi>=ceiling){
+   line(view,38,y(ceiling),468,y(ceiling),'#b62733',1.2).setAttribute('stroke-dasharray','3 5');
+   add(view,'text',{x:41,y:y(ceiling)-3},'限高 '+ceiling+' m')
+ }
+ const cursor=line(view,38,6,38,133,'#778997',1.15);
+ plot(cmd,accent,'5 4');plot(series,color,'none');
+ const current=add(view,'circle',{r:4.2,fill:color,stroke:'white','stroke-width':1.3});
+ cursors.push((i,t)=>{
+   cursor.setAttribute('x1',tx(t));cursor.setAttribute('x2',tx(t));
+   current.style.display=Number.isFinite(series[i])?'':'none';
+   current.setAttribute('cx',tx(t));current.setAttribute('cy',y(series[i]));
+   current.setAttribute('fill',id==='alt' && series[i]>ceiling?'#b62733':color)
+ });
+ view.onclick=ev=>{const b=view.getBoundingClientRect();jump(((ev.clientX-b.left)*482/b.width-38)*total/430)};
+ view.style.cursor='crosshair';
+}
+chart('alt',p.map(v=>v[3]),p.map(v=>v[4]?v[4][2]:null),fg);
+chart('age',p.map(v=>v[5]),[],'#386bba');
+function jump(t){
+ let i=0;while(i<last&&Math.abs(p[i+1][0]-t)<=Math.abs(p[i][0]-t))i++;
+ draw(i);
+}
+for(const [t,label] of e){
+ const b=document.createElement('button');b.textContent=t.toFixed(2)+' s　'+label;b.onclick=()=>jump(t);$('events').append(b);
+ buttons.push([b,t]);
+}
+function draw(i){
+ const [t,x,y,z,g,age,state,ctrl]=p[i];
+ $('slider').value=i;$('time').textContent=t.toFixed(2)+' / '+total.toFixed(2)+' s';
+ path.setAttribute('points',route.slice(0,i+1).join(' '));
+ drone.setAttribute('cx',X(x));drone.setAttribute('cy',Y(y));
+ marker.style.display=connector.style.display=g?'':'none';
+ if(g){marker.setAttribute('cx',X(g[0]));marker.setAttribute('cy',Y(g[1]));
+ connector.setAttribute('x1',X(x));connector.setAttribute('x2',X(g[0]));connector.setAttribute('y1',Y(y));connector.setAttribute('y2',Y(g[1]))}
+ for(const update of cursors)update(i,t);
+ $('data').textContent=state+' · '+ctrl+'　X '+x.toFixed(2)+'　Y '+y.toFixed(2)+'　Z '+z.toFixed(2)+'　感知帧 '+(age==null?'未知':age.toFixed(1)+' ms');
+ buttons.forEach(([b,s],j)=>b.classList.toggle('picked',s<=t&&(!buttons[j+1]||buttons[j+1][1]>t)));
+}
+$('slider').max=last;$('slider').oninput=ev=>draw(+ev.target.value);
+draw(last);
+</script>
+</html>

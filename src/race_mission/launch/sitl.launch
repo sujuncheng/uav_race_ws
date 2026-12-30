@@ -1,0 +1,26 @@
+<launch>
+  <arg name="isolation" value="$(env V9_ISOLATED)"/>
+  <arg name="log_dir"/>
+  <arg name="world" default="$(arg log_dir)/race.world"/>
+  <arg name="x"/>
+  <arg name="y"/>
+  <arg name="gui" default="false"/>
+  <arg name="keep_open" default="false"/>
+  <include file="$(find uav_sim)/launch/sim.launch">
+    <arg name="world" value="$(arg world)"/>
+    <arg name="x" value="$(arg x)"/>
+    <arg name="y" value="$(arg y)"/>
+    <arg name="z" value="0.0555"/>
+    <arg name="sdf" value="$(arg log_dir)/iris.sdf"/>
+    <arg name="interactive" value="false"/>
+    <arg name="gui" value="false"/>
+  </include>
+  <!-- Own the client here so closing the window also stops the private server. -->
+  <node if="$(arg gui)" name="gazebo_gui" pkg="race_mission" type="field_view.sh"
+        output="screen" required="true"/>
+  <include file="$(find race_mission)/launch/sim.launch">
+    <arg name="log_dir" value="$(arg log_dir)"/>
+    <arg name="sitl" value="true"/>
+    <arg name="keep_open" value="$(arg keep_open)"/>
+  </include>
+</launch>

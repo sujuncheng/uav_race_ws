@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="default">
+    <!-- 赛场坐标与 Gazebo 一致。向东 +X、向北 +Y，地垫表面 Z=0。 -->
+    <scene>
+      <ambient>0.68 0.68 0.68 1</ambient>
+      <background>0.82 0.86 0.90 1</background>
+      <grid>false</grid><shadows>false</shadows><origin_visual>false</origin_visual>
+    </scene>
+    <light name="sun" type="directional">
+      <pose>0 0 12 0 0 0</pose>
+      <cast_shadows>false</cast_shadows>
+      <direction>0.42 0.55 -1</direction>
+      <diffuse>0.68 0.68 0.68 1</diffuse><specular>0.08 0.08 0.08 1</specular>
+    </light>
+    <gui>
+      <camera name="overview">
+        <pose>9.45 -2.60 6.75 0 0.683 2.508</pose>
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="ground">
+        <collision name="floor">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+          <surface><friction><ode><mu>1</mu><mu2>1</mu2></ode></friction></surface>
+        </collision>
+      </link>
+    </model>
+    <gravity>0 0 -9.8066</gravity>
+    <magnetic_field>6.0e-6 2.3e-5 -4.2e-5</magnetic_field>
+    <physics name="px4" type="ode">
+      <max_step_size>0.004</max_step_size><real_time_update_rate>250</real_time_update_rate>
+      <real_time_factor>1</real_time_factor>
+      <ode>
+        <solver><type>quick</type><iters>60</iters><sor>1.0</sor></solver>
+        <constraints><cfm>0</cfm><erp>0.2</erp><contact_max_correcting_vel>100</contact_max_correcting_vel><contact_surface_layer>0.001</contact_surface_layer></constraints>
+      </ode>
+    </physics>
+    <!-- scripts/scene.py 在每场的副本中加入地垫、道具和碰撞体。 -->
+  </world>
+</sdf>

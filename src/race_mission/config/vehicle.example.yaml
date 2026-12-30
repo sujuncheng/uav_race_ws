@@ -1,0 +1,42 @@
+# 实机模板。核实实测参数、飞行围栏和接管流程后，在本机副本中启用。
+calibrated: false
+start_channel: 0   # 0 使用机载 Trigger 发令，1..18 取指定 RC 通道的低至高切换
+sensors:
+  pose_topic: /mavros/local_position/pose
+  image_topic: /usb_cam/image_raw
+  info_topic: /usb_cam/camera_info
+  cloud_topic: /cloud_registered
+  cloud_frame: camera_init
+  map_start: [0.0, 0.0, 0.0]   # 起飞中心在定位 map 中的坐标，m
+  map_yaw: 0.0                  # map 的 +X 轴在赛场中的朝向，东为 0，逆时针为正，rad
+  range_topic: ""  # 可选平整地面垂直测距 topic
+  ground_range: 0.0
+  range_xyz: [0.0, 0.0, 0.0]
+  camera_xyz: [0.0, 0.0, 0.0]  # 光心在机体前左上坐标中的平移，m
+  depth_topic: /camera/depth/image_raw  # 对齐彩色相机，使用门面点云时可设为空字符串
+  body_from_optical: [[0, 0, 1], [-1, 0, 0], [0, -1, 0]]
+perception:
+  confirm_frames: 3
+  min_gate_px: 40
+  allow_monocular: false
+  hsv_min_s: 85
+  hsv_min_v: 50
+  depth_stride: 3
+  face_offset: 0.03
+mission:
+  liftoff_z: 0.08
+  radius: 0.13
+  half_height: 0.065
+  margin: 0.025
+  tracking_reserve: 0.06
+  gear_radius: 0.10
+  survey_z: 1.42
+  entry_distance: 0.43
+  max_retries: 3
+  require_pillars: true
+guidance:
+  position_gain: 2.0
+  horizontal_damping: 0.0
+  horizontal_limit: 0.70
+  vertical_limit: 0.38
+  yaw_rate_limit: 0.50

@@ -1,0 +1,13 @@
+<launch>
+  <arg name="isolation" value="$(env V9_ISOLATED)"/>
+  <arg name="gui" default="true"/>
+  <arg name="log_dir"/>
+  <arg name="world" default="$(arg log_dir)/race.world"/>
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="false"/>
+    <arg name="server_required" value="true"/>
+  </include>
+  <node if="$(arg gui)" name="gazebo_gui" pkg="race_mission" type="field_view.sh"
+        output="screen" required="true"/>
+</launch>

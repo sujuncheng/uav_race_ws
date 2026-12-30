@@ -1,0 +1,33 @@
+<launch>
+  <arg name="log_dir"/>
+  <arg name="isolation" value="$(env V9_ISOLATED)"/>
+  <arg name="sitl" default="false"/>
+  <arg name="keep_open" default="false"/>
+  <arg name="fault" default="none"/>
+  <param name="/use_sim_time" value="true"/>
+  <include file="$(find uav_ctrl)/launch/ctrl.launch">
+    <arg name="if_physical" value="false"/>
+    <arg name="use_ext_odom" value="false"/>
+    <arg name="sim_auto_start" value="$(arg sitl)"/>
+  </include>
+  <node pkg="race_mission" type="field_sim.py" name="field_sim" required="true" output="screen">
+    <param name="log_dir" value="$(arg log_dir)"/>
+    <param name="fault" value="$(arg fault)"/>
+    <param name="sitl" value="$(arg sitl)"/>
+  </node>
+  <node pkg="race_mission" type="mission_node.py" name="race_mission" required="true" output="screen">
+    <rosparam command="load" file="$(find race_mission)/config/vehicle.example.yaml"/>
+    <rosparam command="load" file="$(arg log_dir)/public.yaml"/>
+    <param name="simulation" value="true"/>
+    <param name="keep_open" value="$(arg keep_open)"/>
+    <param name="sitl" value="$(arg sitl)"/>
+    <param if="$(arg sitl)" name="sensors/range_topic" value="/floor_range"/>
+    <param if="$(arg sitl)" name="sensors/ground_range" value="0.013"/>
+    <rosparam if="$(arg sitl)" param="sensors/range_xyz">[0.09, 0.0, -0.042]</rosparam>
+    <param if="$(arg sitl)" name="mission/liftoff_z" value="0.02"/>
+    <param if="$(arg sitl)" name="guidance/position_gain" value="1.85"/>
+    <param if="$(arg sitl)" name="guidance/horizontal_damping" value="1.35"/>
+    <param if="$(arg sitl)" name="guidance/horizontal_limit" value="0.60"/>
+    <param name="log_dir" value="$(arg log_dir)"/>
+  </node>
+</launch>

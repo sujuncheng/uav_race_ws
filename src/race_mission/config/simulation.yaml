@@ -1,0 +1,12 @@
+# 路径相对本文件。单位 m，净场西南角为 [0, 0]，+X 东、+Y 北。
+base_world: ../worlds/base.world
+layout: A             # --layout A|B|C 可覆盖
+seed: 0               # 0 严格使用物体文件。非零会扰动位置、高度、偏角和门型。
+layouts:
+  A: layouts/A.yaml
+  B: layouts/B.yaml
+  C: layouts/C.yaml
+
+# V9 公开固定点。改动本节仅用于自定义训练场地。
+start: [0.65, 0.85]    # 蓝色 S 垫
+finish: [4.35, 4.15]   # 橙色 F 垫

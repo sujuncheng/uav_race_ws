@@ -1,0 +1,10 @@
+<launch>
+  <!-- 连接已有底座，不在此启动 MAVROS、控制器、相机或串口。 -->
+  <arg name="vehicle"/>
+  <arg name="log_dir"/>
+  <node pkg="race_mission" type="mission_node.py" name="race_mission" required="true" output="screen" clear_params="true">
+    <rosparam command="load" file="$(arg vehicle)"/>
+    <param name="simulation" value="false"/>
+    <param name="log_dir" value="$(arg log_dir)"/>
+  </node>
+</launch>

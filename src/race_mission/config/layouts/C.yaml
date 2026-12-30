@@ -1,0 +1,14 @@
+# 图 5 布置 C。XY 是相对净场西南角的中心坐标（m），Z 是完整外框中心高度（1.20～1.70 m）。
+# yaw_deg 为相对航段前进方向的偏角，逆时针为正，取 -30～30 度。
+# G1、G2、G5、G6 向东，G3、G4 向西。3 red 圆环，2 blue 方门，1 green 下半圆通道。
+gates:
+  G1: {kind: red,   center: [1.85, 0.60, 1.65], yaw_deg: -15}
+  G2: {kind: blue,  center: [3.25, 0.70, 1.25], yaw_deg:  10}
+  G3: {kind: red,   center: [3.35, 2.50, 1.55], yaw_deg:  20}
+  G4: {kind: green, center: [1.65, 2.65, 1.70], yaw_deg:   5}
+  G5: {kind: red,   center: [1.85, 3.95, 1.20], yaw_deg:  10}
+  G6: {kind: blue,  center: [3.25, 4.00, 1.60], yaw_deg: -15}
+
+pillars:
+  T1: [3.80, 1.45]
+  T2: [1.10, 3.25]
